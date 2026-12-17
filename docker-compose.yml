@@ -22,9 +22,9 @@ x-nxiq-volume-logs: &x-nxiq-volume-logs 'nxiq-logs:/var/log/nexus-iq-server'
 
 x-nxrm3-volume-data: &nxrm3-volume-data 'nxrm-data:/opt/sonatype/sonatype-work'
 
-x-pgsql-volume-data: &pgsql-volume-data 'pg-data:/var/lib/postgresql/data'
+x-pgsql-volume-data: &pgsql-volume-data 'pg-data:/var/lib/postgresql'
 
-x-pgsql-nxrm-volume-data: &pgsql-nxrm-volume-data 'pg-nxrm-data:/var/lib/postgresql/data'
+x-pgsql-nxrm-volume-data: &pgsql-nxrm-volume-data 'pg-nxrm-data:/var/lib/postgresql'
 
 services:
 
@@ -83,7 +83,7 @@ services:
         condition: service_healthy
     environment:
       DATABASE_PASSWORD: ${PG_DB_PASS:?err}
-      INSTALL4J_ADD_VM_PARAMS: "-Xms2703m -Xmx2703m -XX:MaxDirectMemorySize=2703m -Dnexus.licenseFile=/sonatype-license.lic -Dnexus.datastore.enabled=true -Djava.util.prefs.userRoot=$${NEXUS_DATA}/javaprefs -Dnexus.datastore.nexus.jdbcUrl=jdbc:postgresql://postgres-nxrm:5432/nxrm -Dnexus.datastore.nexus.username=nxrm -Dnexus.datastore.nexus.password=$${DATABASE_PASSWORD} -Dnexus.datastore.clustered.enabled=true"
+      INSTALL4J_ADD_VM_PARAMS: "-Xms4096m -Xmx4096m -XX:MaxDirectMemorySize=4096m -Dnexus.licenseFile=/sonatype-license.lic -Dnexus.datastore.enabled=true -Djava.util.prefs.userRoot=$${NEXUS_DATA}/javaprefs -Dnexus.datastore.nexus.jdbcUrl=jdbc:postgresql://postgres-nxrm:5432/nxrm -Dnexus.datastore.nexus.username=nxrm -Dnexus.datastore.nexus.password=$${DATABASE_PASSWORD} -Dnexus.datastore.clustered.enabled=true"
       NEXUS_SECURITY_RANDOMPASSWORD: 'false'
     healthcheck:
       <<: *nxrm3-healthcheck
@@ -114,7 +114,7 @@ services:
         condition: service_healthy
     environment:
       DATABASE_PASSWORD: ${PG_DB_PASS:?err}
-      INSTALL4J_ADD_VM_PARAMS: "-Xms2703m -Xmx2703m -XX:MaxDirectMemorySize=2703m -Dnexus.licenseFile=/sonatype-license.lic -Dnexus.datastore.enabled=true -Djava.util.prefs.userRoot=$${NEXUS_DATA}/javaprefs -Dnexus.datastore.nexus.jdbcUrl=jdbc:postgresql://postgres-nxrm:5432/nxrm -Dnexus.datastore.nexus.username=nxrm -Dnexus.datastore.nexus.password=$${DATABASE_PASSWORD} -Dnexus.datastore.clustered.enabled=true"
+      INSTALL4J_ADD_VM_PARAMS: "-Xms4096m -Xmx4096m -XX:MaxDirectMemorySize=4096m -Dnexus.licenseFile=/sonatype-license.lic -Dnexus.datastore.enabled=true -Djava.util.prefs.userRoot=$${NEXUS_DATA}/javaprefs -Dnexus.datastore.nexus.jdbcUrl=jdbc:postgresql://postgres-nxrm:5432/nxrm -Dnexus.datastore.nexus.username=nxrm -Dnexus.datastore.nexus.password=$${DATABASE_PASSWORD} -Dnexus.datastore.clustered.enabled=true"
       NEXUS_SECURITY_RANDOMPASSWORD: 'false'
     healthcheck:
       <<: *nxrm3-healthcheck
@@ -129,19 +129,17 @@ services:
       - *env-license-volume
 
   postgres:
-    image: "postgres:16.0-alpine3.18"
+    image: "postgres:18.7-alpine3.25"
     environment:
       - POSTGRES_USER=${PG_DB_USER:?err}
       - POSTGRES_PASSWORD=${PG_DB_PASS:?err}
       - POSTGRES_DB=${PG_DB_NAME:?err}
-      - PGDATA=/var/lib/postgresql/data/pgdata
     networks:
       - default
       - platform
     ports:
       - '5432:5432'
     shm_size: 128mb
-    user: '${UID}:${GID}'
     volumes:
       - *pgsql-volume-data
     healthcheck:
@@ -151,20 +149,18 @@ services:
       retries: 10
 
   postgres-nxrm:
-    image: "postgres:16.0-alpine3.18"
+    image: "postgres:18.7-alpine3.25"
     command: -c 'max_connections=150'
     environment:
       - POSTGRES_USER=nxrm
       - POSTGRES_PASSWORD=${PG_DB_PASS:?err}
       - POSTGRES_DB=nxrm
-      - PGDATA=/var/lib/postgresql/data/pgdata
     networks:
       - default
       - platform
     ports:
       - '5433:5432'
     shm_size: 128mb
-    user: '${UID}:${GID}'
     volumes:
       - *pgsql-nxrm-volume-data
     healthcheck:
